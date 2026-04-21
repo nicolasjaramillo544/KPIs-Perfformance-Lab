@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Performance Lab — Tablero KPIs</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f12;
+    --bg2: #141720;
+    --bg3: #1c2030;
+    --bg4: #232840;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #e8eaf0;
+    --text2: #8b90a8;
+    --text3: #555c78;
+    --blue: #4a90e2;
+    --blue-light: #6faee8;
+    --blue-dim: rgba(74,144,226,0.12);
+    --teal: #2ec4b6;
+    --teal-dim: rgba(46,196,182,0.12);
+    --amber: #f4a435;
+    --amber-dim: rgba(244,164,53,0.12);
+    --green: #5cb85c;
+    --green-dim: rgba(92,184,92,0.12);
+    --red: #e05252;
+    --red-dim: rgba(224,82,82,0.12);
+    --purple: #9b72cf;
+    --purple-dim: rgba(155,114,207,0.12);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 32px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(8px);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 34px;
+    height: 34px;
+    background: var(--blue);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .logo-icon svg { width: 18px; height: 18px; }
+
+  .logo-name {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  .logo-sub {
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .week-select {
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    padding: 7px 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    outline: none;
+  }
+
+  .week-select:focus { border-color: var(--blue); }
+
+  .last-update {
+    font-size: 12px;
+    color: var(--text3);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .dot-live {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* ── MAIN ── */
+  .main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 28px 32px 60px;
+  }
+
+  /* ── SECTION LABEL ── */
+  .section-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text3);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    margin-top: 32px;
+  }
+
+  .section-label:first-child { margin-top: 0; }
+
+  /* ── SUMMARY CARDS ── */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+
+  .summary-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .summary-card:hover { border-color: var(--border2); }
+
+  .summary-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    border-radius: 2px 2px 0 0;
+  }
+
+  .card-blue::before { background: var(--blue); }
+  .card-teal::before { background: var(--teal); }
+  .card-amber::before { background: var(--amber); }
+  .card-purple::before { background: var(--purple); }
+
+  .sc-label {
+    font-size: 12px;
+    color: var(--text2);
+    margin-bottom: 6px;
+  }
+
+  .sc-value {
+    font-size: 28px;
+    font-weight: 600;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: -0.03em;
+    color: var(--text);
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .sc-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .sc-target {
+    font-size: 11px;
+    color: var(--text3);
+  }
+
+  .badge {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 20px;
+  }
+
+  .badge-green { background: var(--green-dim); color: var(--green); }
+  .badge-amber { background: var(--amber-dim); color: var(--amber); }
+  .badge-red   { background: var(--red-dim);   color: var(--red); }
+
+  .prog-track {
+    height: 3px;
+    background: var(--bg4);
+    border-radius: 3px;
+    margin-top: 10px;
+    overflow: hidden;
+  }
+
+  .prog-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.6s cubic-bezier(.4,0,.2,1);
+  }
+
+  .fill-green  { background: var(--green); }
+  .fill-amber  { background: var(--amber); }
+  .fill-red    { background: var(--red); }
+  .fill-blue   { background: var(--blue); }
+
+  /* ── AREA CARDS ── */
+  .area-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+  }
+
+  .area-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.15s;
+  }
+
+  .area-card:hover {
+    border-color: var(--border2);
+    transform: translateY(-1px);
+  }
+
+  .area-head {
+    padding: 14px 18px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .area-title {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .area-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+  }
+
+  .icon-blue   { background: var(--blue-dim);   color: var(--blue); }
+  .icon-teal   { background: var(--teal-dim);   color: var(--teal); }
+  .icon-amber  { background: var(--amber-dim);  color: var(--amber); }
+  .icon-purple { background: var(--purple-dim); color: var(--purple); }
+
+  .area-quien {
+    font-size: 11px;
+    color: var(--text3);
+  }
+
+  .area-body {
+    padding: 6px 18px 14px;
+  }
+
+  .kpi-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+  }
+
+  .kpi-row:last-child { border-bottom: none; }
+
+  .kpi-name {
+    font-size: 13px;
+    color: var(--text2);
+    flex: 1;
+    min-width: 0;
+  }
+
+  .kpi-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .kpi-input {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 4px 8px;
+    border-radius: 6px;
+    width: 80px;
+    text-align: right;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .kpi-input:focus { border-color: var(--blue); }
+
+  .kpi-unit {
+    font-size: 12px;
+    color: var(--text3);
+    width: 34px;
+  }
+
+  /* ── SEMÁFORO ── */
+  .semaforo {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 14px 20px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-top: 14px;
+  }
+
+  .sem-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    color: var(--text2);
+  }
+
+  .sem-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  /* ── FOOTER ── */
+  .footer-note {
+    margin-top: 32px;
+    padding: 16px 20px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .footer-note-icon {
+    width: 22px;
+    height: 22px;
+    background: var(--blue-dim);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .footer-note-text {
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.7;
+  }
+
+  .footer-note-text strong {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 600px) {
+    .topbar { padding: 14px 16px; }
+    .main { padding: 20px 16px 40px; }
+    .logo-sub { display: none; }
+    .sc-value { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M9 2L3 6V12L9 16L15 12V6L9 2Z" stroke="white" stroke-width="1.5" stroke-linejoin="round"/>
+        <circle cx="9" cy="9" r="2" fill="white"/>
+      </svg>
+    </div>
+    <div>
+      <div class="logo-name">Performance Lab</div>
+      <div class="logo-sub">Tablero de KPIs</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <select class="week-select" id="semana-select" onchange="setSemana(this.value)">
+      <option value="1">Semana 1 — Junio</option>
+      <option value="2">Semana 2 — Junio</option>
+      <option value="3">Semana 3 — Junio</option>
+      <option value="4">Semana 4 — Junio</option>
+      <option value="5">Semana 1 — Julio</option>
+      <option value="6">Semana 2 — Julio</option>
+      <option value="7">Semana 3 — Julio</option>
+      <option value="8">Semana 4 — Julio</option>
+    </select>
+    <div class="last-update">
+      <div class="dot-live"></div>
+      Última actualización: <span id="fecha-update">viernes</span>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- RESUMEN GENERAL -->
+  <div class="section-label">Resumen general</div>
+  <div class="summary-grid">
+
+    <div class="summary-card card-blue">
+      <div class="sc-label">Membresías activas</div>
+      <div class="sc-value" id="sum-mem">38</div>
+      <div class="sc-meta">
+        <span class="sc-target">Meta: 100 fundadoras</span>
+        <span class="badge badge-amber" id="badge-mem">38%</span>
+      </div>
+      <div class="prog-track"><div class="prog-fill fill-amber" id="prog-mem" style="width:38%"></div></div>
+    </div>
+
+    <div class="summary-card card-teal">
+      <div class="sc-label">Retención mensual</div>
+      <div class="sc-value" id="sum-ret">82%</div>
+      <div class="sc-meta">
+        <span class="sc-target">Meta: ≥ 85%</span>
+        <span class="badge badge-amber" id="badge-ret">Por mejorar</span>
+      </div>
+      <div class="prog-track"><div class="prog-fill fill-amber" id="prog-ret" style="width:82%"></div></div>
+    </div>
+
+    <div class="summary-card card-amber">
+      <div class="sc-label">NPS del mes</div>
+      <div class="sc-value" id="sum-nps">+47</div>
+      <div class="sc-meta">
+        <span class="sc-target">Meta: ≥ +50</span>
+        <span class="badge badge-amber" id="badge-nps">Cerca</span>
+      </div>
+      <div class="prog-track"><div class="prog-fill fill-amber" id="prog-nps" style="width:47%"></div></div>
+    </div>
+
+    <div class="summary-card card-purple">
+      <div class="sc-label">Ingresos totales semana</div>
+      <div class="sc-value" id="sum-ing">$4.2M</div>
+      <div class="sc-meta">
+        <span class="sc-target">Meta: $5M COP</span>
+        <span class="badge badge-amber" id="badge-ing">84%</span>
+      </div>
+      <div class="prog-track"><div class="prog-fill fill-amber" id="prog-ing" style="width:84%"></div></div>
+    </div>
+
+  </div>
+
+  <!-- KPIs POR ÁREA -->
+  <div class="section-label">KPIs por área — actualizar cada viernes</div>
+  <div class="area-grid">
+
+    <!-- ENTRENAMIENTO -->
+    <div class="area-card">
+      <div class="area-head">
+        <div class="area-title">
+          <div class="area-icon icon-blue">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7h10M5 4l-3 3 3 3M9 4l3 3-3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          Entrenamiento
+        </div>
+        <div class="area-quien">Coord. Entrenamiento</div>
+      </div>
+      <div class="area-body">
+        <div class="kpi-row">
+          <span class="kpi-name">Sesiones realizadas</span>
+          <div class="kpi-right">
+            <input class="kpi-input" type="number" id="e-sesiones" value="124" oninput="recalc()">
+            <span class="kpi-unit">/ sem</span>
+          </div>
+        </div>
+        <div class="kpi-row">
+          <span class="kpi-name">Clientes activos</span>
+          <div class="kpi-right">
+            <input class="kpi-input" type="number" id="e-clientes" value="31" oninput="recalc()">
+            <span class="kpi-unit">personas</span>
+          </div>
+        </div>
+        <div class="kpi-row">
+          <span class="kpi-name">Asistencia promedio</span>
+          <div class="kpi-right">
+            <input class="kpi-input" type="number" id="e-asist" value="4" step="0.1" oninput="recalc()">
+            <span class="kpi-unit">días/sem</span>
+          </div>
+        </div>
+        <div class="kpi-row">
+          <span class="kpi-name">Cancelaciones</span>
+          <div class="kpi-right">
+            <input class="kpi-input" type="number" id="e-cancel" value="2" oninput="recalc()">
+            <span class="kpi-unit">este mes</span>
+          </div>
+        </div>
+        <div class="kpi-row">
+          <span class="kpi-name">Nuevos ingresos</span>
+          <div class="kpi-right">
+            <input class="kpi-input" type="number" id="e-nuevos" value="5" oninput="recalc()">
+            <span class="kpi-unit">este mes</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FISIOTERAPIA -->
+    <div class="area-card">
+      <div class="area-head">
+        <div class="area-title">
+          <div class="area-icon icon-teal">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 2v10M2 7h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </div>
+          Fisioterapia
+        </div>
+        <div class="area-quien">Fisioterapeuta</div>
+      </div>
+      <div class="area-body">
+        <div class="kpi-row">
+          <span class="kpi-name">Sesiones realizadas</span>
+          <div class="kpi-right">
+            <input class="kpi-input" type="number" id="f-sesiones" value="18" oninput="recalc()">
+            <span class="kpi-unit">/ sem</span>
+          </div>
+        </div>
+        <div class="kpi-row">
+          <span class="kpi-name">Pacientes activos</span>
+          <div class="kpi-right">
+            <input class="kpi-input" type="number" id="f-pacientes" value="9" oninput="recalc()">
+            <span class="kpi-unit">personas</span>
+          </div>
+        </div>
+        <div class="kpi-row">
+          <span class="kpi-name">Derivaciones del gym</span>
+          <div class="kpi-right">
+            <input class="kpi-input" type="number" id="f-deriv" value="4" oninput="recalc()">
+            <span class="kpi-unit">este mes</span>
+          </div>
+        </div>
+        <div class="kpi-row">
+          <span class="kpi-name">Tasa de alta exitosa</span>
+          <div class="kpi-right">
+            <input class="kpi-input" type="number" id="f-alta" value="78" oninput="recalc()">
+            <span class="kpi-unit">%</span>
+          </div>
+        </div>
+        <div class="kpi-row">
+          <span class="kpi-name">Ingresos semana</span>
+          <div class="kpi-right">
+            <input class="kpi-input" type="number" id="f-ing" value="900" oninput="recalc()">
+            <span class="kpi-unit">K COP</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CAFETERÍA -->
+    <div class="area-card">
+      <div class="area-head">
+        <div class="area-title">
+          <div class="area-icon icon-amber">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 3h8l-1 7H4L3 3Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M5.5 6.5h3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M11 5c1 0 2 .5 2 1.5S12 8 11 8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+          </div>
+          Cafetería
+        </div>
+        <div class="area-quien">Coord. Cafetería</div>
+      </div>
+      <div class="area-body">
+        <div class="kpi-row">
+          <span class="kpi-name">Ingresos semana</span>
+          <div class="kpi-right">
+            <input class="kpi-input" type="number" id="c-ing" value="680" oninput="recalc()">
+            <span class="kpi-unit">K COP</span>
+          </div>
+        </div>
+        <div class="kpi-row">
+          <span class="kpi-name">Transacciones</span>
+          <div class="kpi-right">
+            <input class="kpi-input" type="number" id="c-trans" value="142" oninput="recalc()">
+            <span class="kpi-unit">/ sem</span>
+          </div>
+        </div>
+        <div class="kpi-row">
+          <span class="kpi-name">Ticket promedio</span>
+          <div class="kpi-right">
+            <input class="kpi-input" type="number" id="c-ticket" value="4800" oninput="recalc()">
+            <span class="kpi-unit">COP</span>
+          </div>
+        </div>
+        <div class="kpi-row">
+          <span class="kpi-name">Productos agotados</span>
+          <div class="kpi-right">
+            <input class="kpi-input" type="number" id="c-agot" value="1" oninput="recalc()">
+            <span class="kpi-unit">ítems</span>
+          </div>
+        </div>
+        <div class="kpi-row">
+          <span class="kpi-name">Clientes nuevos</span>
+          <div class="kpi-right">
+            <input class="kpi-input" type="number" id="c-nuevos" value="18" oninput="recalc()">
+            <span class="kpi-unit">/ sem</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MARKETING -->
+    <div class="area-card">
+      <div class="area-head">
+        <div class="area-title">
+          <div class="area-icon icon-purple">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 2c2.8 0 5 2.2 5 5s-2.2 5-5 5-5-2.2-5-5 2.2-5 5-5Z" stroke="currentColor" stroke-width="1.3"/><path d="M5 7l1.5 1.5L9 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          Marketing
+        </div>
+        <div class="area-quien">Maria Isabel</div>
+      </div>
+      <div class="area-body">
+        <div class="kpi-row">
+          <span class="kpi-name">Seguidores Instagram</span>
+          <div class="kpi-right">
+            <input class="kpi-input" type="number" id="m-seg" value="1240" oninput="recalc()">
+            <span class="kpi-unit">total</span>
+          </div>
+        </div>
+        <div class="kpi-row">
+          <span class="kpi-name">Engagement rate</span>
+          <div class="kpi-right">
+            <input class="kpi-input" type="number" id="m-eng" value="6.2" step="0.1" oninput="recalc()">
+            <span class="kpi-unit">%</span>
+          </div>
+        </div>
+        <div class="kpi-row">
+          <span class="kpi-name">Leads preventa</span>
+          <div class="kpi-right">
+            <input class="kpi-input" type="number" id="m-leads" value="67" oninput="recalc()">
+            <span class="kpi-unit">/ 100</span>
+          </div>
+        </div>
+        <div class="kpi-row">
+          <span class="kpi-name">Membresías vendidas</span>
+          <div class="kpi-right">
+            <input class="kpi-input" type="number" id="m-mem" value="38" oninput="recalc()">
+            <span class="kpi-unit">total</span>
+          </div>
+        </div>
+        <div class="kpi-row">
+          <span class="kpi-name">Referidos activos</span>
+          <div class="kpi-right">
+            <input class="kpi-input" type="number" id="m-ref" value="5" oninput="recalc()">
+            <span class="kpi-unit">este mes</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- SEMÁFORO -->
+  <div class="semaforo">
+    <span style="font-size:12px;color:var(--text2);font-weight:500;margin-right:4px">Semáforo:</span>
+    <div class="sem-item"><div class="sem-dot" style="background:var(--green)"></div>Meta cumplida (≥ 100%)</div>
+    <div class="sem-item"><div class="sem-dot" style="background:var(--amber)"></div>En progreso (70–99%)</div>
+    <div class="sem-item"><div class="sem-dot" style="background:var(--red)"></div>Alerta (< 70%)</div>
+    <div style="margin-left:auto;font-size:11px;color:var(--text3)">Actualizar cada viernes · Revisar juntos cada lunes</div>
+  </div>
+
+  <!-- NOTA FINAL -->
+  <div class="footer-note">
+    <div class="footer-note-icon">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1v5M6 9v1" stroke="#4a90e2" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </div>
+    <div class="footer-note-text">
+      <strong>Cómo usar este tablero:</strong> Cada coordinador actualiza sus campos el viernes antes de las 6pm. Los dos socios lo revisan juntos el lunes en la reunión de 30 minutos. Los cambios no se guardan automáticamente — guarda una copia del archivo o usa Google Sheets para persistencia. Para compartir, envía este archivo HTML por WhatsApp o correo — abre directo en cualquier navegador sin instalar nada.
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const hoy = new Date();
+  document.getElementById('fecha-update').textContent =
+    hoy.toLocaleDateString('es-CO', { weekday:'long', day:'numeric', month:'long' });
+
+  function getColor(pct) {
+    if (pct >= 100) return 'green';
+    if (pct >= 70)  return 'amber';
+    return 'red';
+  }
+
+  function setBadge(el, pct, labels) {
+    const c = getColor(pct);
+    el.className = 'badge badge-' + c;
+    el.textContent = labels ? labels[c] : Math.round(pct) + '%';
+  }
+
+  function setProg(el, pct) {
+    const c = getColor(pct);
+    el.className = 'prog-fill fill-' + c;
+    el.style.width = Math.min(pct, 100) + '%';
+  }
+
+  function recalc() {
+    const mem   = +document.getElementById('m-mem').value    || 0;
+    const mMem  = 100;
+    const pMem  = (mem / mMem) * 100;
+    document.getElementById('sum-mem').textContent = mem;
+    setBadge(document.getElementById('badge-mem'), pMem, null);
+    setProg(document.getElementById('prog-mem'), pMem);
+
+    const leads = +document.getElementById('m-leads').value || 0;
+    document.getElementById('sum-nps').textContent = '+' + leads;
+    const pNps = leads;
+    setBadge(document.getElementById('badge-nps'), pNps, { green:'En meta', amber:'Cerca', red:'Lejos' });
+    setProg(document.getElementById('prog-nps'), pNps);
+
+    const cafIng  = (+document.getElementById('c-ing').value  || 0) * 1000;
+    const fisIng  = (+document.getElementById('f-ing').value  || 0) * 1000;
+    const totalIng = cafIng + fisIng;
+    const metaIng  = 5000000;
+    const pIng = (totalIng / metaIng) * 100;
+    const ingM = (totalIng / 1000000).toFixed(1);
+    document.getElementById('sum-ing').textContent = '$' + ingM + 'M';
+    setBadge(document.getElementById('badge-ing'), pIng, null);
+    setProg(document.getElementById('prog-ing'), pIng);
+
+    const cancel = +document.getElementById('e-cancel').value || 0;
+    const clientes = +document.getElementById('e-clientes').value || 1;
+    const retPct = Math.max(0, Math.round(((clientes - cancel) / clientes) * 100));
+    document.getElementById('sum-ret').textContent = retPct + '%';
+    const pRet = (retPct / 85) * 100;
+    setBadge(document.getElementById('badge-ret'), pRet, { green:'En meta', amber:'Por mejorar', red:'Alerta' });
+    setProg(document.getElementById('prog-ret'), pRet);
+  }
+
+  function setSemana(v) {
+    const semanas = ['','Semana 1 — Junio','Semana 2 — Junio','Semana 3 — Junio','Semana 4 — Junio','Semana 1 — Julio','Semana 2 — Julio','Semana 3 — Julio','Semana 4 — Julio'];
+    document.title = 'Performance Lab KPIs — ' + semanas[v];
+  }
+
+  recalc();
+</script>
+</body>
+</html>
